@@ -202,9 +202,11 @@ pip install -r requirements-eval.txt
 
 **1. Inference** — `scripts/infer.py` runs the model, denormalizes predictions back to
 world coordinates, and writes `<case>_pred_l1.vtp` / `<case>_pred_l2.vtp` (with the atlas
-label arrays). Architecture is auto-loaded from the checkpoint when stored; otherwise it
-falls back to the paper defaults, so **pass any non-default `--num-hidden` / `--ca-nblocks`
-/ `--ca-nneighbor` explicitly**. It can also report Chamfer distance directly.
+label arrays). Architecture is auto-loaded from the checkpoint (`train.py` stores it), so no
+model flags are needed. Only for **checkpoints trained before the architecture was saved**
+does inference fall back to the paper defaults — for those, pass any non-default
+`--num-hidden` / `--ca-nblocks` / `--ca-nneighbor` explicitly. It can also report Chamfer
+distance directly.
 
 ```bash
 python scripts/infer.py \

@@ -812,6 +812,21 @@ def train(args):
             "gt_label3_array": gt_label3_array,
             "atlas_label3_array": atlas_label3_array,
             "ca_type": args.ca_type,
+            # ---- architecture (so scripts/infer.py can auto-resolve the model) ----
+            "time": float(args.time),
+            "tol": float(args.tol),
+            "num_hidden": int(args.num_hidden),
+            "latent_len": int(args.latent_len),
+            "tanh_dynamics": bool(args.tanh_dynamics),
+            "ca_nblocks": int(args.ca_nblocks),
+            "ca_nneighbor": int(args.ca_nneighbor),
+            "norm_type": str(args.norm_type),
+            "cond_mode": str(args.cond_mode),
+            "cond_norm": str(args.cond_norm),
+            "recompute_after_l1": bool(args.recompute_after_l1),
+            "ca_dec_fc_norm_type": str(args.ca_dec_fc_norm_type),
+            "ca_dec_fp_norm_type": str(args.ca_dec_fp_norm_type),
+            "affine_dynamics": bool(args.affine_dynamics),
         }
 
         tag = (
