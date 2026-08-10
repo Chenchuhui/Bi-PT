@@ -82,7 +82,8 @@ Bi-PT/
 │       └── dataset.py            # labeled dataset + VTK/npz IO helpers
 ├── scripts/
 │   ├── train.py                  # training entry point
-│   ├── evaluate.py               # metrics on a test split          (pending source)
+│   ├── infer.py                  # deform atlas -> predicted meshes (.vtp) + Chamfer eval
+│   ├── evaluate.py               # geometric + mesh-quality metrics (CD/EMD/P2F/NC/NM/SI)
 │   ├── visualize.py              # qualitative visualization         (pending source)
 │   └── preprocess/               # data generation
 │       ├── generate_spc.py       # sparse point clouds (.npz)
@@ -191,10 +192,51 @@ annealing, gradient clipping (max norm `0.1`), batch size `5`; loss weights
 
 ## Evaluation
 
-_Pending your evaluation script._ The paper reports geometric metrics (Chamfer
-distance, Earth Mover's Distance, point-to-surface) and mesh-quality metrics (normal
-consistency, easy non-manifold-face ratio, self-intersection ratio). Once added, the
-command will live at `scripts/evaluate.py`.
+Evaluation is two stages: **infer** deforms the atlas toward each test SPC and writes
+predicted meshes, then **evaluate** scores those meshes against the ground truth.
+
+```bash
+# extra deps for the metric suite (scipy / trimesh / open3d; SI needs torch-mesh-isect)
+pip install -r requirements-eval.txt
+```
+
+**1. Inference** — `scripts/infer.py` runs the model, denormalizes predictions back to
+world coordinates, and writes `<case>_pred_l1.vtp` / `<case>_pred_l2.vtp` (with the atlas
+label arrays). Architecture is auto-loaded from the checkpoint when stored; otherwise it
+falls back to the paper defaults, so **pass any non-default `--num-hidden` / `--ca-nblocks`
+/ `--ca-nneighbor` explicitly**. It can also report Chamfer distance directly.
+
+```bash
+python scripts/infer.py \
+  --ckpt checkpoints/recon_model_lab2_q8_..._latest.pt \
+  --spc-dir data/test/spc_ds \
+  --gt-dir  data/test/gt_ds_5632_vtp \
+  --atlas-path-2 data/atlas.vtp \
+  --eval-cd both \
+  --out-dir outputs/infer \
+  --save-metrics outputs/infer/cd_metrics.csv
+```
+
+**2. Metrics** — `scripts/evaluate.py` consumes the predicted meshes and reports the paper's
+geometric metrics (Chamfer distance, Earth Mover's Distance, point-to-surface) and
+mesh-quality metrics (normal consistency, non-manifold vertex/edge/face ratios — NM-F is
+the paper's ENF — and the self-intersection ratio SI). Metrics are vertex-based and can be
+computed on the full mesh (`--chambers all`) or per chamber (`--chambers 4,5,6`).
+
+```bash
+python scripts/evaluate.py \
+  --pred-root outputs/infer \
+  --gt-root   data/test/gt_ds_5632_vtp \
+  --which l2 --chambers all \
+  --label-array VertexBoundaryLabels --label-on point \
+  --compute-si --workers 8 --backend process \
+  --out-csv outputs/eval/metrics.csv
+```
+
+> **SI** (`--compute-si`) uses the torch-mesh-isect CUDA extension; without it (or without a
+> GPU) SI is reported as `NaN` and every other metric still runs. The non-manifold
+> vertex/edge metrics call Open3D — if your Open3D build is unstable on a headless node, run
+> on the GPU box used for the paper metrics.
 
 ## Visualization
 

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# macOS
+.DS_Store
+
+# Datasets / meshes / checkpoints (see data/README.md)
+data/**
+!data/README.md
+checkpoints/
+outputs/
+*.pt
+*.vtp
+*.npz
+*.csv
+
+# Environments
+.venv/
+env/
