@@ -289,7 +289,6 @@ def parse_args():
     p.add_argument("--norm-type", type=str, default="auto", choices=["auto", "bn", "in"])
     p.add_argument("--cond-mode", type=str, default="auto", choices=["auto", "concat", "mul", "add", "code", "global"])
     p.add_argument("--cond-norm", type=str, default="auto", choices=["auto", "none", "layernorm", "l2"])
-    p.add_argument("--recompute-after-l1", type=str, default="auto", choices=["auto", "true", "false"])
     p.add_argument("--ca-dec-fc-norm-type", type=str, default="auto", choices=["auto", "bn", "in"])
     p.add_argument("--ca-dec-fp-norm-type", type=str, default="auto", choices=["auto", "bn", "in"])
     p.add_argument("--ode-force-fp32", type=str, default="auto", choices=["auto", "true", "false"])
@@ -375,7 +374,6 @@ def main():
     norm_type_val, ck_norm = _resolve_auto(args.norm_type, ckpt, "norm_type", "in")
     cond_mode_val, ck_cm = _resolve_auto(args.cond_mode, ckpt, "cond_mode", "concat")
     cond_norm_val, ck_cn = _resolve_auto(args.cond_norm, ckpt, "cond_norm", "none")
-    rec_val, ck_rec = _resolve_bool_auto(args.recompute_after_l1, ckpt, "recompute_after_l1", True)
 
     fc_val, ck_fc = _resolve_auto(args.ca_dec_fc_norm_type, ckpt, "ca_dec_fc_norm_type", "bn")
     fp_val, ck_fp = _resolve_auto(args.ca_dec_fp_norm_type, ckpt, "ca_dec_fp_norm_type", "in")
@@ -404,7 +402,6 @@ def main():
     _strict_check(args, ck_norm, str(norm_type_val), "norm_type")
     _strict_check(args, ck_cm, str(cond_mode_val), "cond_mode")
     _strict_check(args, ck_cn, str(cond_norm_val), "cond_norm")
-    _strict_check(args, ck_rec, bool(rec_val), "recompute_after_l1")
     _strict_check(args, ck_fc, str(fc_val), "ca_dec_fc_norm_type")
     _strict_check(args, ck_fp, str(fp_val), "ca_dec_fp_norm_type")
     _strict_check(args, ck_ode, bool(ode_val), "ode_force_fp32")
@@ -452,7 +449,6 @@ def main():
         norm_type=str(norm_type_val),
         cond_mode=str(cond_mode_val),
         cond_norm=str(cond_norm_val),
-        recompute_after_l1=bool(rec_val),
         ca_dec_fc_norm_type=fc_norm,
         ca_dec_fp_norm_type=fp_norm,
         ode_force_fp32=bool(ode_val),
@@ -481,7 +477,7 @@ def main():
         f"  d_points_spc={d_points_spc}  d_points_atlas={d_points_atlas}\n"
         f"  time={float(time_val)} tol={float(tol_val)} num_hidden={int(nh_val)} latent_len={int(ll_val)}\n"
         f"  tanh_dynamics={bool(tanh_val)} ca_nblocks={int(nb_val)} ca_nneighbor={int(nn_val)}\n"
-        f"  norm_type={norm_type_val} cond_mode={cond_mode_val} cond_norm={cond_norm_val} recompute_after_l1={bool(rec_val)}\n"
+        f"  norm_type={norm_type_val} cond_mode={cond_mode_val} cond_norm={cond_norm_val}\n"
         f"  ca_dec_fc_norm_type={fc_norm} ca_dec_fp_norm_type={fp_norm}\n"
         f"  ode_force_fp32={bool(ode_val)} affine_dynamics={bool(affine_dynamics)}\n"
         f"  label_scale={label_scale}\n"
