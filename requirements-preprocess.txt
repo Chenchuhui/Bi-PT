@@ -7,7 +7,7 @@
 SimpleITK>=2.2
 scipy>=1.9
 numpy>=1.23
-vtk>=9.2
+vtk>=9.3          # generate_gt_mesh.py needs vtkSurfaceNets3D (VTK >= 9.3)
 
 # generate_gt_mesh.py reuses a few helpers by Fanwei Kong, all vendored under
 # scripts/preprocess/thirdparty/ (pre_process.py + utils.py, Apache-2.0;
