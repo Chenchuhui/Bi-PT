@@ -403,13 +403,19 @@ def mesh_quality_ratios(
     gen_mesh: trimesh.Trimesh,
     compute_si: bool,
     max_collisions: int = 8,
+    compute_nmve: bool = True,
 ) -> Dict[str, float]:
     """
     Returns ratios (not counts):
-      NM-V = nm_vertices / nv
-      NM-E = nm_edges    / ne
+      NM-V = nm_vertices / nv   (Open3D; NaN if compute_nmve is False)
+      NM-E = nm_edges    / ne   (Open3D; NaN if compute_nmve is False)
       NM-F = nm_faces    / nf
       SI   = collisions  / nf   (if compute_si and BVH/CUDA available, else NaN)
+
+    ``compute_nmve=False`` skips the Open3D non-manifold vertex/edge call. That call
+    is a native routine that can hard-crash (SIGSEGV) on some Open3D builds — a crash
+    that Python ``try/except`` cannot catch, so it takes the whole worker down. Disable
+    it (``--no-nmve``) to run the rest of the metrics on such environments.
     """
     if gen_mesh.faces is None or gen_mesh.faces.shape[0] == 0:
         return {"NM-V": float("nan"), "NM-E": float("nan"), "NM-F": float("nan"), "SI": float("nan")}
@@ -418,11 +424,13 @@ def mesh_quality_ratios(
     ne = int(gen_mesh.edges.shape[0]) if gen_mesh.edges is not None else 0
     nf = int(gen_mesh.faces.shape[0])
 
-    # Open3D edge/vertex non-manifold
-    try:
-        nm_v_cnt, nm_e_cnt = calculate_non_manifold_edge_vertex_trimesh(gen_mesh)
-    except Exception:
-        nm_v_cnt, nm_e_cnt = 0, 0
+    # Open3D edge/vertex non-manifold (optional — can segfault on some builds)
+    nm_v_cnt = nm_e_cnt = None
+    if compute_nmve:
+        try:
+            nm_v_cnt, nm_e_cnt = calculate_non_manifold_edge_vertex_trimesh(gen_mesh)
+        except Exception:
+            nm_v_cnt, nm_e_cnt = 0, 0
 
     # Adjacent-face flips (NM-F)
     nm_f_cnt = calculate_non_manifold_face_trimesh(gen_mesh)
@@ -440,8 +448,8 @@ def mesh_quality_ratios(
     ne_d = max(ne, 1)
     nf_d = max(nf, 1)
 
-    nmv = float(nm_v_cnt / nv_d)
-    nme = float(nm_e_cnt / ne_d)
+    nmv = float(nm_v_cnt / nv_d) if nm_v_cnt is not None else float("nan")
+    nme = float(nm_e_cnt / ne_d) if nm_e_cnt is not None else float("nan")
     nmf = float(nm_f_cnt / nf_d)
 
     return {"NM-V": nmv, "NM-E": nme, "NM-F": nmf, "SI": si}
@@ -472,6 +480,7 @@ def evaluate_case_level_chamber(
     max_points: Optional[int],
     max_p2f_points: Optional[int],
     max_collisions: int = 8,
+    compute_nmve: bool = True,
 ) -> Dict[str, float]:
     """
     Evaluate metrics for one case/level/chamber.
@@ -570,7 +579,8 @@ def evaluate_case_level_chamber(
     out["P2F"] = p2f_symmetric_vertices_sq(pred_tm, gt_tm, P_p2f, G_p2f)
 
     # Mesh quality on pred submesh
-    q = mesh_quality_ratios(pred_tm, compute_si=compute_si, max_collisions=max_collisions)
+    q = mesh_quality_ratios(pred_tm, compute_si=compute_si, max_collisions=max_collisions,
+                            compute_nmve=compute_nmve)
     out["NM-V"] = q["NM-V"]
     out["NM-E"] = q["NM-E"]
     out["NM-F"] = q["NM-F"]
@@ -776,6 +786,10 @@ def main():
                     help="Force SI even with process workers>1 (not recommended)")
     ap.add_argument("--max-collisions", type=int, default=8,
                     help="BVH max_collisions per triangle for the SI computation (default 8).")
+    ap.add_argument("--no-nmve", action="store_true",
+                    help="Skip the Open3D non-manifold vertex/edge metrics (NM-V/NM-E -> NaN). "
+                         "That native call can hard-crash the worker on some Open3D builds "
+                         "(e.g. certain HPC/cluster installs); use this to run everything else.")
 
     ap.add_argument("--out-csv", required=True, help="Output CSV path")
     ap.add_argument("--out-summary", default=None,
@@ -829,6 +843,7 @@ def main():
         max_points=(None if args.max_points is None else int(args.max_points)),
         max_p2f_points=(None if args.max_p2f_points is None else int(args.max_p2f_points)),
         max_collisions=int(args.max_collisions),
+        compute_nmve=(not args.no_nmve),
     )
 
     print(f"[INFO] Cases: {len(cases)} | Available levels: {avail_levels}")
