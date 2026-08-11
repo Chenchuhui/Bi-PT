@@ -15,7 +15,8 @@ outputs, then a downsampler that pins everything to exactly `N` points/vertices
 | # | Script | Input | Output | Consumed as |
 |---|--------|-------|--------|-------------|
 | 1 | `generate_spc.py`     | 4-chamber label map (`.nii`/`.nii.gz`) | raw `.npz` (`pcs (14,P,3)`, `pairs (14,P,2)`) | → step 3 |
-| 2 | `generate_gt_mesh.py` | 4-chamber label map (`.nii`/`.nii.gz`) | raw labeled `.vtp` (`VertexBoundaryLabels`)  | → step 3 |
+| 2 | `generate_gt_mesh.py` | 4-chamber label map (`.nii`/`.nii.gz`) | raw labeled `.vtp` (`VertexBoundaryLabels` + `BoundaryLabels` cells)  | → step 3 |
+| 2b | `modify_vertex_label.py` *(3-label variant only)* | raw `.vtp` (`BoundaryLabels` cell array) | adds `VertexLabels3 (N,3)` | → step 3 |
 | 3 | `downsample.py`       | raw `.npz` and/or raw `.vtp`            | fixed-`N` `.npz` / `.vtp`                     | `data/*/spc_ds/`, `data/*/gt_ds_5632_vtp/`, and the atlas |
 
 > Because step 3 samples *down*, steps 1–2 must produce **more** than `N` points:
@@ -97,6 +98,43 @@ python scripts/preprocess/downsample.py --mode both \
   --gt-in     data/train/gt_raw  --gt-out     data/train/gt_ds_5632_vtp \
   --target-n 5632 --pair-array VertexBoundaryLabels --seed 42
 ```
+
+## 3-label variant — `modify_vertex_label.py` (optional)
+
+The default GT tags each vertex with its boundary **pair** (`VertexBoundaryLabels`,
+2 slots) — the two structures it lies between. Where **three** structures meet (a
+triple junction) a pair can't represent all of them, so the 3-label ablation
+(`--label-dim 3`, array `VertexLabels3`) uses a 3-slot vertex array. This script
+builds it from the mesh's **cell** boundary labels (the `BoundaryLabels` CellData
+array that `generate_gt_mesh.py` writes):
+
+> **Conversion (pure set-union, no voting).** For each vertex:
+> 1. gather the label components of every incident triangle's `BoundaryLabels`;
+> 2. drop background (`--bg_id 0`) and negatives;
+> 3. sort the unique labels ascending;
+> 4. write the first three as `VertexLabels3 = (L0, L1, L2)`, padding with `-1` when
+>    fewer than three; also write `VertexLabelCount` (the true unique count, may be >3).
+>
+> So a vertex between just LA–LV becomes `(2, 5, -1)`, while one where LA, MYO and
+> LV meet becomes `(2, 4, 5)`.
+
+Run it on the **raw** mesh (which still has the `BoundaryLabels` cell array) *before*
+`downsample.py`; downsample then carries `VertexLabels3` through with
+`--vert3-array VertexLabels3`:
+
+```bash
+python scripts/preprocess/modify_vertex_label.py \
+  --in_mesh data/train/gt_raw/case001.vtp \
+  --out_mesh data/train/gt_raw_3lab/case001.vtp \
+  --cell_array BoundaryLabels --out_array VertexLabels3
+
+python scripts/preprocess/downsample.py --mode gt \
+  --gt-in data/train/gt_raw_3lab --gt-out data/train/gt_ds_3lab_vtp \
+  --target-n 5632 --pair-array VertexBoundaryLabels --vert3-array VertexLabels3
+```
+
+The result has both `VertexBoundaryLabels (N,2)` and `VertexLabels3 (N,3)` — the
+inputs for `--label-dim 3` and the `atlas_3lab.vtp` template.
 
 ## End-to-end verification (bundled sample)
 
