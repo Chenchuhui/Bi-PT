@@ -9,15 +9,18 @@ dist/
 # macOS
 .DS_Store
 
-# Datasets / meshes / checkpoints (see data/README.md)
-data/**
-!data/README.md
-checkpoints/
-outputs/
+# Datasets / checkpoints (see data/README.md).
+# Real datasets are NOT committed. Tracked exceptions: the shared atlas meshes and
+# the small bundled toy sample under data/sample/ (a few real cases for a quick smoke test).
+/data/**
+!/data/README.md
+!/data/atlas.vtp
+!/data/atlas_3lab.vtp
+!/data/sample/
+!/data/sample/**
+/checkpoints/
+/outputs/
 *.pt
-*.vtp
-*.npz
-*.csv
 
 # Environments
 .venv/

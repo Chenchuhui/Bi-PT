@@ -119,9 +119,11 @@ NVIDIA A100 (80 GB) GPUs.
 
 ## Data
 
-Datasets are not distributed with the repo. See [`data/README.md`](data/README.md)
-for the expected directory layout and file formats (sparse `.npz` point clouds and
-labeled `.vtp` meshes), and how the atlas is defined.
+Full datasets are not distributed with the repo, but the shared **atlas** meshes and
+a small **toy sample** (5 real cases) *are* bundled under `data/` so you can smoke-test
+the whole pipeline immediately — see the quick-start in [`data/README.md`](data/README.md).
+That file also documents the expected directory layout and formats (sparse `.npz` point
+clouds and labeled `.vtp` meshes) for pointing the scripts at your own prepared data.
 
 ## Preprocessing
 
