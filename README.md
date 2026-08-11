@@ -84,7 +84,6 @@ Bi-PT/
 │   ├── train.py                  # training entry point
 │   ├── infer.py                  # deform atlas -> predicted meshes (.vtp) + Chamfer eval
 │   ├── evaluate.py               # geometric + mesh-quality metrics (CD/EMD/P2F/NC/NM/SI)
-│   ├── visualize.py              # qualitative visualization         (pending source)
 │   └── preprocess/               # data generation
 │       ├── generate_spc.py       # sparse point clouds (.npz)
 │       ├── generate_gt_mesh.py   # labeled GT meshes (.vtp)
@@ -244,10 +243,12 @@ python scripts/evaluate.py \
 > abruptly`). Pass **`--no-nmve`** to skip just NM-V/NM-E (reported as `NaN`) and compute
 > everything else (CD/EMD/P2F/NC/NM-F/SI) anywhere.
 
-## Visualization
+## Qualitative results
 
-_Pending your visualization script._ Qualitative figures overlay the predicted mesh on
-the input SPC, colored by per-vertex distance to the ground truth (paper Fig. 3).
+![Bi-PT qualitative reconstructions (paper Fig. 3)](assets/fig3.png)
+
+Predicted four-chamber meshes overlaid on the input sparse point cloud, colored by
+per-vertex distance to the ground truth (paper Fig. 3).
 
 ## Citation
 
