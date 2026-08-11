@@ -17,9 +17,15 @@ data/
 ├── atlas.vtp
 ├── atlas_3lab.vtp
 └── sample/
+    ├── labels_id/         # 101,102 _merge_4ch_stack_id_affine.nii.gz  (raw 4-chamber label maps — preprocessing input)
     ├── spc_ds/            # 101.npz … 105.npz  (sparse point clouds)
     └── gt_ds_5632_vtp/    # 101.vtp … 105.vtp  (labeled GT meshes)
 ```
+
+`labels_id/` holds two raw segmentation label maps (voxel IDs 1–6) so you can also
+run the **preprocessing** (`scripts/preprocess/`) end to end — see that folder's
+README for the verified commands that turn a label map into `spc_ds/*.npz` and
+`gt_ds_5632_vtp/*.vtp`.
 
 ```bash
 # 1) train a few steps on the sample (won't converge — smoke test only)

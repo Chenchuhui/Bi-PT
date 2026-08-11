@@ -45,8 +45,14 @@ It recurses `--src-root` for files whose name contains `--name-contains`
 first `_`-separated token (`case001_merge.nii.gz → case001.npz`). Label IDs are
 configurable via `--rv-id/--ra-id/--la-id/--myo-id/--lv-id/--ao-id`.
 
-> Validated end-to-end in this repo on a synthetic 4-chamber volume: produces the
-> expected `(14, P, 3)` / `(14, P, 2)` arrays with correct boundary pairs.
+> **Verified** on the two bundled label maps in [`../../data/sample/labels_id/`](../../data/sample/labels_id/):
+> ```bash
+> python scripts/preprocess/generate_spc.py \
+>   --src-root data/sample/labels_id --dst-root /tmp/spc_demo \
+>   --name-contains merge --num-points 400 --forbidden_pair 2 3 --forbidden_band_vox 2
+> ```
+> produces `101.npz` / `102.npz` with `pcs (14, 400, 3)` / `pairs (14, 400, 2)` and the
+> forbidden `(2,3)` LA–RA pair correctly carved out.
 
 ## 2. Ground-truth meshes — `generate_gt_mesh.py`
 
@@ -79,9 +85,16 @@ python scripts/preprocess/generate_gt_mesh.py \
 such mesh (see `../../data/README.md`); generate it the same way and place it at
 `data/atlas.vtp`.
 
-> Validated end-to-end in this repo: run on a synthetic 4-chamber volume, it
-> produces a `.vtp` whose `VertexBoundaryLabels (N,2)` point array matches what
-> the training loader (`bipt/data/dataset.py`) reads.
+> **Verified** on a bundled label map:
+> ```bash
+> python scripts/preprocess/generate_gt_mesh.py \
+>   --seg_fn data/sample/labels_id/101_merge_4ch_stack_id_affine.nii.gz \
+>   --output /tmp/101_gt.vtp --keep_labels 1 2 3 4 5 6 \
+>   --target_node_num 5632 --forbidden_pair 2 3 --forbidden_band_vox 2
+> ```
+> produces a ~5.4k-vertex `.vtp` whose `VertexBoundaryLabels (N,2)` point array matches
+> what the training loader (`bipt/data/dataset.py`) reads (forbidden `(2,3)` absent).
+> Needs VTK ≥ 9.3 for `vtkSurfaceNets3D`.
 
 ## Dependencies
 
