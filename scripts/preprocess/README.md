@@ -72,9 +72,14 @@ to use an external HeartDeformNet checkout instead.)
 python scripts/preprocess/generate_gt_mesh.py \
   --seg_fn /path/to/case001_merge.nii.gz \
   --output data/train/gt_raw/case001.vtp \
-  --keep_labels 1 2 3 4 5 6 --target_node_num 8000 \
-  --forbidden_pair 2 3 --forbidden_band_vox 2
+  --keep_labels 2 3 4 5 6 --target_node_num 8000 \
+  --forbidden_pair 2 3 --forbidden_pair 2 4 --forbidden_pair 3 4 --forbidden_pair 5 6 \
+  --forbidden_band_vox 2
 ```
+
+`--keep_labels 2 3 4 5 6` excludes the aorta (label 1); the four forbidden pairs
+(LA–RA, LA–MYO, RA–MYO, LV–RV) are the config that reproduces the committed reference
+GT — see the correctness check at the bottom of this file.
 
 The **atlas** is one such mesh (see `../../data/README.md`) — generate it the same
 way, downsample it (step 3), and place it at `data/atlas.vtp`.
@@ -139,23 +144,38 @@ inputs for `--label-dim 3` and the `atlas_3lab.vtp` template.
 ## End-to-end verification (bundled sample)
 
 Verified on the label maps in [`../../data/sample/labels_id/`](../../data/sample/labels_id/)
-(env: VTK 9.5). This produces exactly the `spc_ds` / `gt_ds_5632_vtp` formats the
-training loader (`bipt/data/dataset.py`) reads:
+(env: VTK 9.5). These are the **exact parameters that reproduce the committed reference
+GT** (`../../data/sample/gt_ds_5632_vtp/`): labels `2 3 4 5 6` (no aorta) and forbidden
+pairs LA–RA, LA–MYO, RA–MYO, LV–RV.
 
 ```bash
-# 1) raw SPC (14×500 = 7000 pts) and raw GT mesh (~7.7k verts)
+# 1) raw SPC (14×500 = 7000 pts) and raw GT mesh (~7.8k verts)
 python scripts/preprocess/generate_spc.py --src-root data/sample/labels_id \
   --dst-root /tmp/pp/spc_raw --num-points 500 --forbidden_pair 2 3 --forbidden_band_vox 2
 python scripts/preprocess/generate_gt_mesh.py \
   --seg_fn data/sample/labels_id/101_merge_4ch_stack_id_affine.nii.gz \
-  --output /tmp/pp/gt_raw/101.vtp --keep_labels 1 2 3 4 5 6 \
-  --target_node_num 8000 --forbidden_pair 2 3 --forbidden_band_vox 2
+  --output /tmp/pp/gt_raw/101.vtp --keep_labels 2 3 4 5 6 --target_node_num 8000 \
+  --forbidden_pair 2 3 --forbidden_pair 2 4 --forbidden_pair 3 4 --forbidden_pair 5 6 \
+  --forbidden_band_vox 2
 
 # 2) downsample both to exactly 5632
 python scripts/preprocess/downsample.py --mode both \
   --sparse-in /tmp/pp/spc_raw --sparse-out /tmp/pp/spc_ds \
   --gt-in /tmp/pp/gt_raw --gt-out /tmp/pp/gt_ds --target-n 5632
 ```
+
+**Correctness check (vs. the committed GT).** Comparing the regenerated `gt_ds/101.vtp`
+against `data/sample/gt_ds_5632_vtp/101.vtp`:
+
+- symmetric vertex **Chamfer distance = 1.5 mm** — about half the ~3.0 mm mean vertex
+  spacing, i.e. the floor from independently FPS-resampling the *same* surface to 5632
+  vertices (not error); centroids agree to sub-mm;
+- the `VertexBoundaryLabels` boundary-pair set matches **exactly** (9 / 9, none extra,
+  none missing).
+
+Including the aorta (`--keep_labels 1 …`) instead raises CD to ~4 mm with a ~58 mm
+outlier tail (the aorta extends well beyond the chambers) — a useful sanity signal that
+the metric and frame are wired correctly.
 
 Result: `spc_ds/101.npz` → `pcs (5632,3)` / `pairs (5632,2)`; `gt_ds/101.vtp` →
 5632 verts with `VertexBoundaryLabels (5632,2)`, and the forbidden `(2,3)` pair
