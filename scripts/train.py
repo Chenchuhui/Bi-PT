@@ -421,7 +421,6 @@ def train(args):
         norm_type=args.norm_type,
         cond_mode=args.cond_mode,
         cond_norm=args.cond_norm,
-        recompute_after_l1=args.recompute_after_l1,
         ca_dec_fc_norm_type=ca_dec_fc,
         ca_dec_fp_norm_type=ca_dec_fp,
         ode_force_fp32=bool(args.ode_force_fp32),
@@ -812,6 +811,20 @@ def train(args):
             "gt_label3_array": gt_label3_array,
             "atlas_label3_array": atlas_label3_array,
             "ca_type": args.ca_type,
+            # ---- architecture (so scripts/infer.py can auto-resolve the model) ----
+            "time": float(args.time),
+            "tol": float(args.tol),
+            "num_hidden": int(args.num_hidden),
+            "latent_len": int(args.latent_len),
+            "tanh_dynamics": bool(args.tanh_dynamics),
+            "ca_nblocks": int(args.ca_nblocks),
+            "ca_nneighbor": int(args.ca_nneighbor),
+            "norm_type": str(args.norm_type),
+            "cond_mode": str(args.cond_mode),
+            "cond_norm": str(args.cond_norm),
+            "ca_dec_fc_norm_type": str(args.ca_dec_fc_norm_type),
+            "ca_dec_fp_norm_type": str(args.ca_dec_fp_norm_type),
+            "affine_dynamics": bool(args.affine_dynamics),
         }
 
         tag = (
@@ -914,9 +927,6 @@ def parse_args():
 
     p.add_argument("--ca-dec-fc-norm-type", type=str, default="bn", choices=["auto", "bn", "in"])
     p.add_argument("--ca-dec-fp-norm-type", type=str, default="in", choices=["auto", "bn", "in"])
-
-    p.add_argument("--no-recompute-after-l1", dest="recompute_after_l1", action="store_false")
-    p.set_defaults(recompute_after_l1=True)
 
     # ---------------- loss weights ----------------
     p.add_argument("--cd-weight", type=float, default=1.0)
