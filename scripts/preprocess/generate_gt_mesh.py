@@ -796,5 +796,6 @@ if __name__ == '__main__':
         forbidden_pair_no_erosion=args.forbidden_pair_no_erosion,
     )
 
+    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     write_vtk_polydata(tmplt, args.output)
     print(f"[OK] Wrote: {args.output}")
