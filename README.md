@@ -237,8 +237,10 @@ python scripts/evaluate.py \
 
 > **SI** (`--compute-si`) uses the torch-mesh-isect CUDA extension; without it (or without a
 > GPU) SI is reported as `NaN` and every other metric still runs. The non-manifold
-> vertex/edge metrics call Open3D — if your Open3D build is unstable on a headless node, run
-> on the GPU box used for the paper metrics.
+> vertex/edge metrics (NM-V/NM-E) call Open3D, whose native routine can hard-crash (SIGSEGV)
+> on some cluster Open3D builds — that takes the worker down (`process ... terminated
+> abruptly`). Pass **`--no-nmve`** to skip just NM-V/NM-E (reported as `NaN`) and compute
+> everything else (CD/EMD/P2F/NC/NM-F/SI) anywhere.
 
 ## Visualization
 
