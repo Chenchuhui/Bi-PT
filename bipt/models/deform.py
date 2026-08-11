@@ -28,7 +28,6 @@ class DeformBlockConcat(nn.Module):
         norm_type="bn",
         cond_mode="concat",
         cond_norm="none",
-        recompute_after_l1: bool = True,
         ca_dec_fc_norm_type: str = None,
         ca_dec_fp_norm_type: str = None,
         ode_force_fp32: bool = True,
@@ -40,7 +39,6 @@ class DeformBlockConcat(nn.Module):
 
         self.cond_mode = str(cond_mode)
         self.cond_norm = str(cond_norm)
-        self.recompute_after_l1 = bool(recompute_after_l1)
 
         self.d_points_spc = int(d_points_spc)
         self.d_points_atlas = int(d_points_atlas)
@@ -85,15 +83,6 @@ class DeformBlockConcat(nn.Module):
         if g.dim() == 3:
             return g[:, 0, :]
         raise ValueError(f"Unexpected code_global shape: {g.shape}")
-
-    @staticmethod
-    def _update_q_feat_xyz(q_feat: torch.Tensor, xyz: torch.Tensor) -> torch.Tensor:
-        out = q_feat.clone()
-        out[..., :3] = xyz
-        # keep "featC" block aligned if present
-        if out.shape[-1] >= 6:
-            out[..., 3:6] = xyz - xyz.mean(dim=1, keepdim=True)
-        return out
 
     def _apply_cond_norm(self, cond: torch.Tensor) -> torch.Tensor:
         if self.cond_norm == "none":
@@ -160,14 +149,6 @@ class DeformBlockConcat(nn.Module):
         xz1 = self.l1(xz0, time)
         xyz1 = xz1[..., :3]
 
-        # ---- optional recompute after l1 ----
-        if self.recompute_after_l1:
-            q_feat1 = self._update_q_feat_xyz(q_feat, xyz1)
-            code2, code_global2 = self.doubleCA(q_feat1, spc)
-            code_global2 = self._canon_global(code_global2)
-            cond1 = self._fuse_cond(code2, code_global2)
-            xz1 = self._build_state(xyz1, cond1)
-
         # ---- l2 ----
         xz2 = self.l2(xz1, time)
         return xyz1, xz2[..., :3]
@@ -194,7 +175,6 @@ class DeformBlockConcatSingleCA(nn.Module):
         norm_type="bn",
         cond_mode="concat",
         cond_norm="none",
-        recompute_after_l1: bool = True,
         ca_dec_fc_norm_type: str = None,
         ca_dec_fp_norm_type: str = None,
         ode_force_fp32: bool = True,
@@ -206,7 +186,6 @@ class DeformBlockConcatSingleCA(nn.Module):
 
         self.cond_mode = str(cond_mode)
         self.cond_norm = str(cond_norm)
-        self.recompute_after_l1 = bool(recompute_after_l1)
 
         self.d_points_spc = int(d_points_spc)
         self.d_points_atlas = int(d_points_atlas)
@@ -239,10 +218,6 @@ class DeformBlockConcatSingleCA(nn.Module):
     @staticmethod
     def _canon_global(g: torch.Tensor) -> torch.Tensor:
         return DeformBlockConcat._canon_global(g)
-
-    @staticmethod
-    def _update_q_feat_xyz(q_feat: torch.Tensor, xyz: torch.Tensor) -> torch.Tensor:
-        return DeformBlockConcat._update_q_feat_xyz(q_feat, xyz)
 
     def _apply_cond_norm(self, cond: torch.Tensor) -> torch.Tensor:
         if self.cond_norm == "none":
@@ -307,14 +282,6 @@ class DeformBlockConcatSingleCA(nn.Module):
         # ---- l1 ----
         xz1 = self.l1(xz0, time)
         xyz1 = xz1[..., :3]
-
-        # ---- optional recompute after l1 ----
-        if self.recompute_after_l1:
-            q_feat1 = self._update_q_feat_xyz(q_feat, xyz1)
-            code2, code_global2 = self.singleCA(q_feat1, spc)
-            code_global2 = self._canon_global(code_global2)
-            cond1 = self._fuse_cond(code2, code_global2)
-            xz1 = self._build_state(xyz1, cond1)
 
         # ---- l2 ----
         xz2 = self.l2(xz1, time)
