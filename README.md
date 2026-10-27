@@ -255,13 +255,15 @@ per-vertex distance to the ground truth (paper Fig. 3).
 If you use this code, please cite:
 
 ```bibtex
-@inproceedings{hu2026bipt,
-  title     = {Bi-PT: Bidirectional Cross-Attention Point Transformers for
-               Four-Chamber Heart Reconstruction from Sparse Cardiac MRI Data},
-  author    = {Hu, Chenchuhui and Pan, Shaoming and Axel, Leon and Ye, Meng},
-  booktitle = {Statistical Atlases and Computational Models of the Heart (STACOM),
-               MICCAI Workshop},
-  year      = {2026}
+@InProceedings{HuChe_BiPT_MICCAISAT2026,
+        author = { Hu, Chenchuhui AND Pan, Shaoming AND Axel, Leon AND Ye, Meng},
+        title = { { Bi-PT: Bidirectional Cross-Attention Point Transformers for Four-Chamber Heart Reconstruction from Sparse Cardiac MRI Data } },
+        booktitle = {Medical Image Computing and Computer Assisted Intervention -- MICCAI 2026 Workshops and Challenges},
+        year = {2026},
+        publisher = {Springer Nature Switzerland},
+        volume = {LNCS 17267},
+        month = {pending},
+        page = {pending}
 }
 ```
 <!-- Update venue/pages/publisher once the proceedings are finalized. -->
